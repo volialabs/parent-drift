@@ -17,6 +17,7 @@ sentence saying why. The detector never changes anything.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -82,6 +83,10 @@ def _top_parent(world: World, start: str, refs_of) -> str:
     return cur
 
 
+def _clean(name: str) -> str:
+    return re.sub(r"\s*/[A-Z]{2}/\s*$", "", name).rstrip(". ")
+
+
 def _money(x: float) -> str:
     return f"${x / 1e9:.2f}B" if x >= 1e9 else f"${x / 1e6:.0f}M"
 
@@ -117,10 +122,10 @@ def detect(world: World) -> list:
             parts = []
             for c in sorted(support, key=lambda c: c.ref):
                 when = f", filed {c.as_of}" if c.kind == "ex21" else (f", since {c.valid_from}" if c.valid_from else "")
-                parts.append(f"{SOURCE_LABEL[c.kind]} names {c.parent_text}{when}")
+                parts.append(f"{SOURCE_LABEL[c.kind]} names {_clean(c.parent_text)}{when}")
             dollars = sum(r.obligations for r in affected)
-            who = "itself" if kind == "missing" else " / ".join(world.orgs[c].label for c in credited_to)
-            text = (f"USAspending credits {_money(dollars)} of FY2025 obligations for {label} to {who}. "
+            who = "itself" if kind == "missing" else " / ".join(_clean(world.orgs[c].label) for c in credited_to)
+            text = (f"USAspending credits {_money(dollars)} of FY2025 obligations for {_clean(label)} to {who}. "
                     + "; ".join(parts) + ".")
             evidence = [c.id for c in world.claims if c.registration in {r.rid for r in affected}
                         and c.kind in ("primary", "self")]

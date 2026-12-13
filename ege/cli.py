@@ -168,6 +168,30 @@ def cmd_drift_build(a):
     print("wrote web/drift.js, build/audit_log.jsonl, docs/drift_results.md")
 
 
+def cmd_demo(a):
+    import webbrowser
+    from pathlib import Path
+    cmd_drift_build(a)
+    page = Path(__file__).resolve().parent.parent / "web" / "index.html"
+    print(f"open {page}")
+    if not a.no_open:
+        webbrowser.open(page.as_uri())
+
+
+def cmd_agent(a):
+    from . import actions, agent, detect, drift
+    w = drift.load()
+    onto = actions.Ontology(w, detect.detect(w))
+    bot = agent.AnthropicAgent(model=a.model) if a.llm == "anthropic" else agent.OfflineAgent()
+    name, transcript = agent.run_agent(onto, bot)
+    for t in transcript:
+        if t["tool"] in ("propose_correction", "flag_case") or t["output"].get("ok") is False:
+            print(f"{t['tool']:<20} {t['input'].get('case_id', '')}  ->  "
+                  f"{t['output'].get('proposal') or t['output'].get('flagged') or t['output'].get('error')}")
+    print(f"{name}: {len(onto.state.proposals)} proposals, {len(onto.state.flags)} flags, "
+          f"{sum(e['outcome'] == 'refused' for e in onto.log)} refused calls; nothing approved")
+
+
 def cmd_audit(a):
     import json as _json
     from . import actions
@@ -223,6 +247,11 @@ def main(argv=None) -> int:
     sp.add_argument("--top", type=int, default=20)
     sp.add_argument("--explain", action="store_true", help="show the claims behind each case")
     add("drift-build", cmd_drift_build, "detect, run the offline agent, write web/drift.js and docs/drift_results.md")
+    sp = add("demo", cmd_demo, "build the review data and open the page")
+    sp.add_argument("--no-open", action="store_true")
+    sp = add("agent", cmd_agent, "run the agent against the queue (offline rules by default)")
+    sp.add_argument("--llm", choices=["offline", "anthropic"], default="offline")
+    sp.add_argument("--model", default=None, help="Anthropic model id (default claude-sonnet-5-5 or $EGE_MODEL)")
     sp = add("audit", cmd_audit, "verify the hash chain of an audit log")
     sp.add_argument("path", nargs="?", default="build/audit_log.jsonl")
     add("drift-eval", cmd_drift_eval, "detector precision/recall against the top-100 hand labels")

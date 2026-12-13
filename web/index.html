@@ -56,7 +56,7 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: v
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 #queue { max-height: 330px; overflow: auto; }
 td.mono { white-space: nowrap; }
-.ref { word-break: break-all; }
+.ref { overflow-wrap: anywhere; }
 .scroll-x { overflow-x: auto; }
 #queue tbody tr { cursor: pointer; }
 #queue tbody tr:hover { background: var(--soft); }
@@ -499,7 +499,8 @@ dl.facts dd { margin: 0; }
     try { next ? localStorage.setItem("ege-theme", next) : localStorage.removeItem("ege-theme"); } catch (e) {}
     applyTheme(next);
   };
-  try { applyTheme(localStorage.getItem("ege-theme")); } catch (e) { applyTheme(null); }
+  var themeParam = new URLSearchParams(location.search).get("theme");
+  try { applyTheme(themeParam || localStorage.getItem("ege-theme")); } catch (e) { applyTheme(themeParam); }
 
   load();
   var params = new URLSearchParams(location.search);
