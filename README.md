@@ -9,6 +9,8 @@ and lets an analyst approve, reject or defer it, with every step in a tamper-evi
 The person it is for: a vendor-data analyst cleaning a supplier master after mergers and acquisitions,
 who has to decide case by case and be able to show why later.
 
+Live demo: https://volialabs.github.io/parent-drift/ (static, runs in your browser; decisions stay in your browser)
+
 ![The review queue with the Sikorsky case open: the USAspending parent (RTX, struck through), Lockheed's Exhibit 21 and Wikidata naming Lockheed Martin, the agent's proposal with Approve / Reject / Defer, and the spend-by-parent chart](docs/queue-1440.png)
 
 After approving the Sikorsky proposal, $4.83B moves from RTX to Lockheed Martin in the chart (RTX 6.8% to
