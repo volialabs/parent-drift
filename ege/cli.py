@@ -136,6 +136,11 @@ def cmd_fetch(a):
     return fetch.main(a.sources)
 
 
+def cmd_drift_fetch(a):
+    from . import drift_fetch
+    return drift_fetch.main(a.sources)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="ege", description="Explore a linked entity graph built from public records.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -172,6 +177,8 @@ def main(argv=None) -> int:
     sp.add_argument("--write", metavar="PATH")
     sp = add("fetch", cmd_fetch, "download a fresh sample (needs network)")
     sp.add_argument("sources", nargs="*", help="sec usaspending wikidata (default: all)")
+    sp = add("drift-fetch", cmd_drift_fetch, "download the parent-drift sample (top recipients, GLEIF, Wikidata, SEC Ex. 21)")
+    sp.add_argument("sources", nargs="*", help="usaspending wikidata sec gleif (default: all)")
 
     a = p.parse_args(argv)
     return a.fn(a) or 0
