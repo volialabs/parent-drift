@@ -75,6 +75,13 @@ def score_kind(res, recs: list, gold: dict, kind: str) -> dict:
     precision = tp / (tp + fp) if tp + fp else 1.0
     recall = tp / (tp + fn) if tp + fn else 1.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    def groups(lab):
+        g = defaultdict(set)
+        for rid, x in lab.items():
+            g[x].add(rid)
+        return {frozenset(v) for v in g.values()}
+    gold_groups = groups(labels)
+    pred_groups = groups({r.rid: res.cluster_of[r.rid] for r in rs})
     cand = res.candidates.get(kind, set())
     survived = len(truth & cand)
     return {
@@ -83,6 +90,8 @@ def score_kind(res, recs: list, gold: dict, kind: str) -> dict:
         "blocking_recall": survived / len(truth) if truth else 1.0,
         "tp": tp, "fp": fp, "fn": fn,
         "precision": precision, "recall": recall, "f1": f1,
+        "gold_entities": len(gold_groups), "predicted_entities": len(pred_groups),
+        "entities_exact": len(gold_groups & pred_groups),
         "false_merges": sorted(pred - truth), "missed": sorted(truth - pred),
     }
 
@@ -163,17 +172,27 @@ def report(out: dict, recs=None) -> str:
             m = out[mode][k]
             lines.append(f"| {k} | {m['records']} | {m['true_pairs']} | {m['candidate_pairs']} of {m['all_pairs']} "
                          f"| {m['blocking_recall']:.3f} | {m['precision']:.3f} | {m['recall']:.3f} | {m['f1']:.3f} |")
+        lines.append("")
         for k in ("Organization", "Person"):
             m = out[mode][k]
-            for a, b in m["false_merges"][:8]:
-                lines.append(f"- wrong merge ({k}): {names[a]!r} + {names[b]!r}")
-            for a, b in m["missed"][:8]:
-                lines.append(f"- missed ({k}): {names[a]!r} / {names[b]!r}")
+            lines.append(f"{k}: {m['entities_exact']} of {m['gold_entities']} true entities came out exactly right "
+                         f"(resolver produced {m['predicted_entities']}).")
+        lines.append("")
+        for k in ("Organization", "Person"):
+            m = out[mode][k]
+            for label, pairs in (("wrong merge", m["false_merges"]), ("missed", m["missed"])):
+                counts = defaultdict(int)
+                for a, b in pairs:
+                    counts[tuple(sorted((names[a], names[b])))] += 1
+                for (x, y), c in sorted(counts.items()):
+                    times = f" ({c} record pairs)" if c > 1 else ""
+                    lines.append(f"- {label} ({k}): {x!r} / {y!r}{times}")
         lines.append("")
     if "noise" in out:
         n = out["noise"]
         lines.append("## Noise test (damaged copies of every org name, identifiers removed)")
         lines.append(f"{n['placed_correctly']} of {n['copies']} copies landed in the right cluster ({n['rate']:.1%}).")
         for orig, noisy, got in n["examples"]:
-            lines.append(f"- {orig!r} -> {noisy!r} ended up with {got}")
+            where = "stayed on its own" if not got else f"joined {', '.join(got)}"
+            lines.append(f"- {orig!r} -> {noisy!r} {where}")
     return "\n".join(lines)
