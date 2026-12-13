@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entity Graph Explorer</title>
+<meta name="description" content="Federal contractors, their officers, addresses, contracts and filings, linked from SEC EDGAR, USAspending and Wikidata.">
+<style>
+:root {
+  --bg: #f6f6f4; --panel: #ffffff; --ink: #1b1d21; --muted: #5d6470; --line: #dcdde0;
+  --accent: #2f6fdb; --hl: #d9480f; --dim: 0.12;
+  --t-org: #2f6fdb; --t-person: #b7791f; --t-addr: #2f8f5b; --t-agency: #7c4dcc;
+  --t-contract: #7d8696; --t-filing: #c24d4d; --edge: #b9bcc3;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1114; --panel: #171a1f; --ink: #e6e7ea; --muted: #9aa1ad; --line: #2a2f37;
+    --accent: #6ea0ff; --hl: #ff8a4c; --dim: 0.1;
+    --t-org: #6ea0ff; --t-person: #e3b04b; --t-addr: #5cc28a; --t-agency: #b38cff;
+    --t-contract: #8d96a6; --t-filing: #ef7b7b; --edge: #3a404a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1114; --panel: #171a1f; --ink: #e6e7ea; --muted: #9aa1ad; --line: #2a2f37;
+  --accent: #6ea0ff; --hl: #ff8a4c; --dim: 0.1;
+  --t-org: #6ea0ff; --t-person: #e3b04b; --t-addr: #5cc28a; --t-agency: #b38cff;
+  --t-contract: #8d96a6; --t-filing: #ef7b7b; --edge: #3a404a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel);
+}
+header h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: .01em; }
+header .sub { color: var(--muted); font-size: 12px; }
+header .spacer { flex: 1; }
+button, input, select {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; min-height: 32px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+input[type="checkbox"] { min-height: 0; vertical-align: -2px; margin: 0 4px 0 0; }
+input:focus, button:focus-visible, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; }
+#cy { min-height: 0; position: relative; }
+aside {
+  border-left: 1px solid var(--line); background: var(--panel);
+  overflow: auto; padding: 12px 16px 24px; min-width: 0;
+}
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px; min-height: 28px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+section { margin-top: 14px; }
+section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.row { display: flex; gap: 6px; margin-bottom: 6px; }
+.row input { flex: 1; min-width: 0; }
+#detail h3 { margin: 0 0 2px; font-size: 16px; overflow-wrap: anywhere; }
+.kind { color: var(--muted); font-size: 12px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 8px 0; font-size: 12.5px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+ul.plain { list-style: none; padding: 0; margin: 0; font-size: 12.5px; }
+ul.plain li { padding: 5px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.src { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+.score { font-variant-numeric: tabular-nums; font-weight: 600; }
+.reason { color: var(--muted); margin-left: 10px; }
+a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; }
+a.lnk:hover { text-decoration: underline; }
+.note { color: var(--muted); font-size: 12px; }
+#status { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--muted);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; pointer-events: none; }
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 58vh auto; }
+  aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  body { height: auto; min-height: 100%; }
+  header .sub { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Entity Graph Explorer</h1>
+  <span class="sub">SEC EDGAR + USAspending + Wikidata, resolved into one graph</span>
+  <span class="spacer"></span>
+  <div class="bar">
+    <button id="colorBtn" title="Colour nodes by type or by community">Colour: type</button>
+    <button id="fitBtn" title="Fit graph to screen">Fit</button>
+    <button id="themeBtn" title="Switch light / dark">Theme</button>
+  </div>
+</header>
+<main>
+  <div id="cy"><div id="status"></div></div>
+  <aside>
+    <section>
+      <h2>Find</h2>
+      <div class="row">
+        <input id="q" list="names" placeholder="Search a company, person, address" aria-label="Search">
+        <button id="go">Go</button>
+      </div>
+      <datalist id="names"></datalist>
+    </section>
+    <section>
+      <h2>Show</h2>
+      <div class="bar" id="types"></div>
+    </section>
+    <section>
+      <h2>Shortest path</h2>
+      <div class="row"><input id="pa" list="names" placeholder="From" aria-label="Path from"></div>
+      <div class="row"><input id="pb" list="names" placeholder="To" aria-label="Path to"><button id="pathBtn">Find</button></div>
+      <label class="note"><input type="checkbox" id="viaAg"> allow paths through agencies</label>
+      <div id="pathOut" class="note"></div>
+    </section>
+    <section>
+      <h2>Neighbourhood</h2>
+      <div class="row" style="align-items:center">
+        <label class="note" for="hops">Hops from the selected node</label>
+        <select id="hops"><option>1</option><option selected>2</option><option>3</option></select>
+        <button id="clearBtn">Clear</button>
+      </div>
+    </section>
+    <section id="detail"><p class="note">Click a node to see which source rows it came from and why they were merged.</p></section>
+  </aside>
+</main>
+
+<script src="graph.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var G = window.GRAPH;
+  var TYPES = [
+    ["Organization", "--t-org", "round-rectangle"],
+    ["Person", "--t-person", "ellipse"],
+    ["Address", "--t-addr", "diamond"],
+    ["Agency", "--t-agency", "hexagon"],
+    ["Contract", "--t-contract", "rectangle"],
+    ["Filing", "--t-filing", "triangle"]
+  ];
+  var shown = { Organization: true, Person: true, Address: true, Agency: true, Contract: false, Filing: false };
+  var colorMode = "type";
+  var ready = false;
+  var byId = {};
+  G.nodes.forEach(function (n) { byId[n.id] = n; });
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---------- theme
+  var themeBtn = document.getElementById("themeBtn");
+  function storedTheme() { try { return localStorage.getItem("ege-theme"); } catch (e) { return null; } }
+  function applyTheme(t) {
+    if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
+    themeBtn.textContent = "Theme: " + (t || "system");
+    if (ready) restyle();
+  }
+  themeBtn.onclick = function () {
+    var cur = document.documentElement.getAttribute("data-theme");
+    var next = cur === null ? "dark" : cur === "dark" ? "light" : null;
+    try { next ? localStorage.setItem("ege-theme", next) : localStorage.removeItem("ege-theme"); } catch (e) {}
+    applyTheme(next);
+  };
+  applyTheme(storedTheme());
+
+  if (typeof cytoscape === "undefined") {
+    document.getElementById("cy").innerHTML = '<p class="note" style="padding:16px">Could not load the graph library from cdnjs. Check your connection.</p>';
+    return;
+  }
+
+  // ---------- community colours: a fixed qualitative cycle
+  var COMM = ["#4e79a7", "#f28e2b", "#59a14f", "#e15759", "#76b7b2", "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#86bcb6", "#d37295", "#a0cbe8"];
+
+  var elements = [];
+  G.nodes.forEach(function (n) {
+    elements.push({ group: "nodes", data: { id: n.id, label: n.label, type: n.type, deg: n.degree, comm: n.community } });
+  });
+  G.edges.forEach(function (e) {
+    elements.push({ group: "edges", data: { id: e.id, source: e.source, target: e.target, type: e.type } });
+  });
+
+  function typeColor(t) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0] === t) return css(TYPES[i][1]); return "#888"; }
+  function typeShape(t) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0] === t) return TYPES[i][2]; return "ellipse"; }
+
+  function style() {
+    return [
+      { selector: "node", style: {
+        "background-color": function (n) { return colorMode === "type" || n.data("comm") < 0 ? typeColor(n.data("type")) : COMM[n.data("comm") % COMM.length]; },
+        "shape": function (n) { return typeShape(n.data("type")); },
+        "width": function (n) { var t = n.data("type"); var base = t === "Organization" ? 16 : t === "Agency" ? 14 : t === "Person" ? 10 : 8; return base + Math.min(26, Math.sqrt(n.data("deg")) * 2.4); },
+        "height": function (n) { var t = n.data("type"); var base = t === "Organization" ? 16 : t === "Agency" ? 14 : t === "Person" ? 10 : 8; return base + Math.min(26, Math.sqrt(n.data("deg")) * 2.4); },
+        "label": "data(label)", "font-size": 9, "color": css("--ink"), "min-zoomed-font-size": 9,
+        "text-valign": "bottom", "text-margin-y": 3, "text-max-width": 120, "text-wrap": "ellipsis",
+        "text-background-color": css("--bg"), "text-background-opacity": 0.7, "text-background-padding": 1,
+        "border-width": 0
+      }},
+      { selector: "node[type = 'Organization'], node[type = 'Agency']", style: { "font-size": 11, "min-zoomed-font-size": 6, "font-weight": 600 } },
+      { selector: "edge", style: { "width": 1, "line-color": css("--edge"), "curve-style": "haystack", "opacity": 0.8 } },
+      { selector: ".faded", style: { "opacity": parseFloat(css("--dim")) || 0.12, "text-opacity": 0 } },
+      { selector: "node.hl", style: { "border-width": 3, "border-color": css("--hl"), "opacity": 1, "text-opacity": 1, "z-index": 10, "min-zoomed-font-size": 0 } },
+      { selector: "edge.hl", style: { "line-color": css("--hl"), "width": 2.5, "opacity": 1, "z-index": 9 } },
+      { selector: "node:selected", style: { "border-width": 4, "border-color": css("--accent") } }
+    ];
+  }
+
+  var cy = cytoscape({
+    container: document.getElementById("cy"),
+    elements: elements, style: style(), minZoom: 0.1, maxZoom: 4,
+    layout: { name: "preset" }
+  });
+  function restyle() { cy.style(style()); }
+  ready = true;
+
+  function applyFilter() {
+    cy.batch(function () {
+      cy.nodes().forEach(function (n) { n.style("display", shown[n.data("type")] ? "element" : "none"); });
+    });
+    var vis = cy.nodes().filter(function (n) { return shown[n.data("type")]; });
+    status("showing " + vis.length + " of " + cy.nodes().length + " entities");
+  }
+  function runLayout() {
+    var vis = cy.elements().filter(function (el) { return el.isNode() ? shown[el.data("type")] : shown[el.source().data("type")] && shown[el.target().data("type")]; });
+    vis.layout({ name: "cose", animate: false, randomize: true, nodeRepulsion: function () { return 9000; },
+      idealEdgeLength: function () { return 40; }, gravity: 0.6, numIter: 1500, padding: 20 }).run();
+    cy.fit(vis, 20);
+  }
+  function status(t) { document.getElementById("status").textContent = t; }
+
+  // ---------- type chips
+  var typesEl = document.getElementById("types");
+  TYPES.forEach(function (t) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.setAttribute("aria-pressed", shown[t[0]] ? "true" : "false");
+    var count = G.nodes.filter(function (n) { return n.type === t[0]; }).length;
+    b.innerHTML = '<span class="dot" style="background:var(' + t[1] + ')"></span>' + t[0] + ' <span class="note">' + count + "</span>";
+    b.onclick = function () {
+      shown[t[0]] = !shown[t[0]]; b.setAttribute("aria-pressed", shown[t[0]] ? "true" : "false");
+      applyFilter(); runLayout();
+    };
+    typesEl.appendChild(b);
+  });
+
+  // ---------- search list
+  var dl = document.getElementById("names"), labelToId = {};
+  G.nodes.filter(function (n) { return n.type !== "Contract" && n.type !== "Filing"; })
+    .sort(function (a, b) { return a.label.localeCompare(b.label); })
+    .forEach(function (n) {
+      var key = n.label + (labelToId[n.label] ? " (" + n.type + ")" : "");
+      labelToId[key] = n.id;
+      var o = document.createElement("option"); o.value = key; dl.appendChild(o);
+    });
+  function lookup(text) {
+    if (!text) return null;
+    if (labelToId[text]) return labelToId[text];
+    var t = text.toLowerCase(), best = null;
+    G.nodes.forEach(function (n) {
+      var names = [n.label].concat((n.props && n.props.names) || []);
+      if (names.some(function (x) { return x.toLowerCase().indexOf(t) >= 0; })) {
+        if (!best || (n.type === "Organization" && best.type !== "Organization") || n.label.length < best.label.length && n.type === best.type) best = n;
+      }
+    });
+    return best ? best.id : null;
+  }
+  function ensureShown(id) {
+    var t = byId[id].type;
+    if (!shown[t]) {
+      shown[t] = true;
+      typesEl.children[TYPES.findIndex(function (x) { return x[0] === t; })].setAttribute("aria-pressed", "true");
+      applyFilter(); runLayout();
+    }
+  }
+  function focus(id) {
+    ensureShown(id);
+    var n = cy.getElementById(id);
+    cy.elements().unselect(); n.select();
+    neighbourhood(id);
+    cy.animate({ center: { eles: n }, zoom: Math.max(cy.zoom(), 1.2) }, { duration: 300 });
+    showDetail(id);
+  }
+  document.getElementById("go").onclick = function () {
+    var id = lookup(document.getElementById("q").value);
+    if (id) focus(id); else status("nothing matches that name");
+  };
+  document.getElementById("q").addEventListener("keydown", function (e) { if (e.key === "Enter") document.getElementById("go").click(); });
+
+  // ---------- neighbourhood highlight
+  function clearHl() { cy.elements().removeClass("faded hl"); }
+  function neighbourhood(id) {
+    var hops = parseInt(document.getElementById("hops").value, 10);
+    var set = cy.getElementById(id);
+    for (var i = 0; i < hops; i++) set = set.union(set.neighborhood().filter(function (el) { return el.isEdge() || shown[el.data("type")]; }));
+    cy.batch(function () { cy.elements().addClass("faded"); set.removeClass("faded").addClass("hl"); });
+    status(set.nodes().length - 1 + " entities within " + hops + " hop(s)");
+  }
+  document.getElementById("hops").onchange = function () { var s = cy.$("node:selected"); if (s.length) neighbourhood(s.id()); };
+  document.getElementById("clearBtn").onclick = function () { clearHl(); cy.elements().unselect(); applyFilter(); };
+
+  // ---------- shortest path (BFS over the full graph, like the CLI)
+  var adj = {};
+  G.edges.forEach(function (e) {
+    (adj[e.source] = adj[e.source] || []).push([e.target, e.id]);
+    (adj[e.target] = adj[e.target] || []).push([e.source, e.id]);
+  });
+  function bfs(a, b, viaAgencies) {
+    var prev = {}; prev[a] = null; var q = [a];
+    while (q.length) {
+      var cur = q.shift();
+      if (cur === b) break;
+      (adj[cur] || []).forEach(function (pair) {
+        var nx = pair[0];
+        if (nx in prev) return;
+        if (!viaAgencies && byId[nx].type === "Agency" && nx !== b) return;
+        prev[nx] = [cur, pair[1]]; q.push(nx);
+      });
+    }
+    if (!(b in prev)) return null;
+    var nodes = [b], edges = [], c = b;
+    while (prev[c]) { edges.push(prev[c][1]); c = prev[c][0]; nodes.push(c); }
+    return { nodes: nodes.reverse(), edges: edges.reverse() };
+  }
+  document.getElementById("pathBtn").onclick = function () {
+    var a = lookup(document.getElementById("pa").value), b = lookup(document.getElementById("pb").value);
+    var out = document.getElementById("pathOut");
+    if (!a || !b) { out.textContent = "Pick two entities from the list."; return; }
+    var via = document.getElementById("viaAg").checked;
+    var p = bfs(a, b, via);
+    if (!p) { out.textContent = "No path" + (via ? "." : " without going through an agency. Tick the box to allow it."); return; }
+    p.nodes.forEach(ensureShown);
+    clearHl();
+    var set = cy.collection();
+    p.nodes.forEach(function (id) { set = set.union(cy.getElementById(id)); });
+    p.edges.forEach(function (id) { set = set.union(cy.getElementById(id)); });
+    cy.batch(function () { cy.elements().addClass("faded"); set.removeClass("faded").addClass("hl"); });
+    cy.animate({ fit: { eles: set, padding: 60 } }, { duration: 300 });
+    var html = (p.nodes.length - 1) + " hop(s):<ul class='plain'>";
+    p.edges.forEach(function (eid) {
+      var e = G.edges[parseInt(eid.slice(1), 10)];
+      html += "<li>" + esc(byId[e.source].label) + " <b>" + e.type + "</b> " + esc(byId[e.target].label) +
+        "<br><span class='src'>" + esc(e.provenance.map(function (p) { return p.ref; }).join(", ")) + "</span></li>";
+    });
+    out.innerHTML = html + "</ul>";
+  };
+
+  // ---------- detail panel
+  function showDetail(id) {
+    var n = byId[id], p = n.props || {}, h = [];
+    h.push("<h3>" + esc(n.label) + "</h3><div class='kind'>" + n.type + " &middot; " + esc(n.id) + "</div><dl>");
+    if (p.ids) Object.keys(p.ids).forEach(function (k) { h.push("<dt>" + esc(k) + "</dt><dd>" + esc(p.ids[k].join(", ")) + "</dd>"); });
+    ["ticker", "hq", "amount", "start_date", "description", "filing_date", "key"].forEach(function (k) {
+      if (p[k] != null && p[k] !== "") {
+        var v = k === "amount" ? "$" + Number(p[k]).toLocaleString("en-US", { maximumFractionDigits: 0 }) : p[k];
+        h.push("<dt>" + k.replace("_", " ") + "</dt><dd>" + esc(v) + "</dd>");
+      }
+    });
+    if (p.titles) h.push("<dt>titles</dt><dd>" + esc(p.titles.join("; ")) + "</dd>");
+    if (p.url) h.push("<dt>filing</dt><dd><a class='lnk' href='" + esc(p.url) + "' target='_blank' rel='noopener'>EDGAR folder</a></dd>");
+    h.push("</dl>");
+
+    h.push("<section><h2>Source records (" + n.records.length + ")</h2><ul class='plain'>");
+    n.records.slice(0, 40).forEach(function (r) {
+      h.push("<li>" + esc(r.name || r.rid) + "<br><span class='src'>" + esc(r.source || "") + " &middot; " + esc(r.ref || r.rid) + "</span></li>");
+    });
+    if (n.records.length > 40) h.push("<li class='note'>and " + (n.records.length - 40) + " more</li>");
+    h.push("</ul></section>");
+
+    if (p.merges && p.merges.length) {
+      h.push("<section><h2>Why these were merged</h2><ul class='plain'>");
+      p.merges.forEach(function (m) {
+        h.push("<li><span class='score'>" + m.score.toFixed(2) + "</span> " + esc(m.a_name) + " + " + esc(m.b_name));
+        m.reasons.forEach(function (r) { h.push("<div class='reason'>" + esc(r) + "</div>"); });
+        h.push("</li>");
+      });
+      h.push("</ul></section>");
+    } else if (n.type === "Organization" || n.type === "Person") {
+      h.push("<p class='note'>No other record matched this one closely enough to merge.</p>");
+    }
+
+    if (p.refused && p.refused.length) {
+      h.push("<section><h2>Kept apart</h2><ul class='plain'>");
+      p.refused.slice(0, 6).forEach(function (x) {
+        h.push("<li>" + esc(x.a_name) + " + " + esc(x.b_name) + " scored <span class='score'>" + x.score.toFixed(2) +
+          "</span><div class='reason'>refused: it would put " + esc(x.blocker[0]) + " and " + esc(x.blocker[1]) +
+          " (same source, score " + Number(x.blocker[2]).toFixed(2) + ") in one entity</div></li>");
+      });
+      h.push("</ul></section>");
+    }
+
+    var links = G.edges.filter(function (e) { return e.source === id || e.target === id; });
+    h.push("<section><h2>Links (" + links.length + ")</h2><ul class='plain'>");
+    links.slice(0, 60).forEach(function (e) {
+      var other = e.source === id ? e.target : e.source, dir = e.source === id ? "&rarr;" : "&larr;";
+      var extra = e.props && e.props.title ? " (" + esc(e.props.title) + ")" : "";
+      h.push("<li>" + dir + " <b>" + e.type + "</b>" + extra + " <a class='lnk' data-id='" + esc(other) + "'>" + esc(byId[other].label) + "</a>" +
+        "<br><span class='src'>" + esc(e.provenance.map(function (p) { return p.ref + " (" + p.field + ")"; }).join("; ")) + "</span></li>");
+    });
+    if (links.length > 60) h.push("<li class='note'>and " + (links.length - 60) + " more</li>");
+    h.push("</ul></section>");
+    var d = document.getElementById("detail");
+    d.innerHTML = h.join("");
+    d.querySelectorAll("a[data-id]").forEach(function (a) { a.onclick = function () { focus(a.getAttribute("data-id")); }; });
+  }
+
+  cy.on("tap", "node", function (evt) { var id = evt.target.id(); neighbourhood(id); showDetail(id); });
+  cy.on("tap", function (evt) { if (evt.target === cy) { clearHl(); } });
+
+  document.getElementById("colorBtn").onclick = function () {
+    colorMode = colorMode === "type" ? "community" : "type";
+    this.textContent = "Colour: " + colorMode; restyle();
+  };
+  document.getElementById("fitBtn").onclick = function () { cy.fit(cy.nodes(":visible"), 20); };
+
+  applyFilter(); runLayout();
+  var params = new URLSearchParams(location.search);
+  var start = params.get("focus");
+  if (start && byId[start]) focus(start);
+  if (params.get("from") && params.get("to")) {
+    document.getElementById("pa").value = byId[params.get("from")] ? byId[params.get("from")].label : params.get("from");
+    document.getElementById("pb").value = byId[params.get("to")] ? byId[params.get("to")].label : params.get("to");
+    document.getElementById("pathBtn").click();
+  }
+})();
+</script>
+</body>
+</html>

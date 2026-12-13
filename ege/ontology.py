@@ -188,6 +188,16 @@ def build(records: list, res: Resolution) -> Graph:
     merges_by_root = defaultdict(list)
     for m in res.merges:
         merges_by_root[res.cluster_of[m.a]].append(m)
+    refused_by_root = defaultdict(list)
+    for x in res.rejections:
+        u, v, low = x.blocker
+        note = {"a": x.a, "b": x.b, "score": x.evidence.score,
+                "blocker": [by_id[u].name, by_id[v].name, low]}
+        for root in {res.cluster_of[x.a], res.cluster_of[x.b]}:
+            seen = {(n["a_name"], n["b_name"]) for n in refused_by_root[root]}
+            key = (by_id[x.a].name, by_id[x.b].name)
+            if key not in seen:
+                refused_by_root[root].append({**note, "a_name": key[0], "b_name": key[1]})
 
     for root, recs in sorted(groups.items(), key=lambda kv: kv[0]):
         recs.sort(key=lambda r: r.rid)
@@ -211,6 +221,7 @@ def build(records: list, res: Resolution) -> Graph:
                 {"a": m.a, "b": m.b, "score": m.evidence.score, "reasons": m.evidence.reasons}
                 for m in merges_by_root.get(root, [])
             ],
+            "refused": refused_by_root.get(root, []),
         }
         if kind == "Organization":
             tick = sorted({r.attrs.get("ticker") for r in recs if r.attrs.get("ticker")})
