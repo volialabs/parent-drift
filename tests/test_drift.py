@@ -42,3 +42,14 @@ def test_registrations_of_one_company_resolve_to_one_org(world):
 def test_concentration_shares_add_up(world):
     rows = D.concentration(world, D.credited(world), top=10_000)
     assert abs(sum(r["share"] for r in rows) - 1.0) < 1e-3
+
+
+def test_detector_finds_sikorsky_with_cited_rows(world):
+    from ege import detect
+    cases = detect.detect(world)
+    sik = _reg(world, "SIKORSKY AIRCRAFT CORPORATION")
+    case = next(c for c in cases if sik.rid in c.registrations)
+    assert world.orgs[case.suggested_parent].label == "LOCKHEED MARTIN CORP"
+    kinds = {next(c for c in world.claims if c.id == e).kind for e in case.evidence}
+    assert {"primary", "ex21"} <= kinds
+    assert case.confidence == "high"

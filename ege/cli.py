@@ -136,6 +136,27 @@ def cmd_fetch(a):
     return fetch.main(a.sources)
 
 
+def cmd_cases(a):
+    from . import detect, drift
+    w = drift.load()
+    cases = detect.detect(w)
+    print(f"{len(cases)} cases, ${sum(c.dollars for c in cases) / 1e9:.1f}B of FY2025 obligations credited elsewhere")
+    for c in cases[: a.top]:
+        print(f"{c.id} {c.confidence:<6} ${c.dollars / 1e9:6.2f}B  {w.orgs[c.subject].label}  ->  "
+              f"{w.orgs[c.suggested_parent].label}")
+        if a.explain:
+            print(f"      {c.explanation}")
+            for cid in c.evidence:
+                cl = next(x for x in w.claims if x.id == cid)
+                print(f"        {cid} {cl.kind:<8} {cl.parent_text!r:<45} {cl.ref}")
+
+
+def cmd_drift_eval(a):
+    from . import detect, drift, drift_eval
+    w = drift.load()
+    print(drift_eval.report(w, detect.detect(w)))
+
+
 def cmd_drift_fetch(a):
     from . import drift_fetch
     return drift_fetch.main(a.sources)
@@ -177,6 +198,10 @@ def main(argv=None) -> int:
     sp.add_argument("--write", metavar="PATH")
     sp = add("fetch", cmd_fetch, "download a fresh sample (needs network)")
     sp.add_argument("sources", nargs="*", help="sec usaspending wikidata (default: all)")
+    sp = add("cases", cmd_cases, "registrations whose dollars are credited to the wrong parent")
+    sp.add_argument("--top", type=int, default=20)
+    sp.add_argument("--explain", action="store_true", help="show the claims behind each case")
+    add("drift-eval", cmd_drift_eval, "detector precision/recall against the top-100 hand labels")
     sp = add("drift-fetch", cmd_drift_fetch, "download the parent-drift sample (top recipients, GLEIF, Wikidata, SEC Ex. 21)")
     sp.add_argument("sources", nargs="*", help="usaspending wikidata sec gleif (default: all)")
 
