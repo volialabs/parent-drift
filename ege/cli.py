@@ -157,6 +157,27 @@ def cmd_drift_eval(a):
     print(drift_eval.report(w, detect.detect(w)))
 
 
+def cmd_drift_build(a):
+    from . import drift_export
+    d = drift_export.build()
+    m, n = d["meta"], d["numbers"]
+    print(f"{m['cases']} cases, {m['proposals']} proposals, {m['flags']} flags, {len(d['log'])} audit entries")
+    det = n["detector"]["both"]
+    print(f"detector on top-100 labels: precision {det['precision']:.2f}, recall {det['recall']:.2f}")
+    print(f"guardrails: {n['guardrails']['refused']} of {n['guardrails']['attempts']} refused")
+    print("wrote web/drift.js, build/audit_log.jsonl, docs/drift_results.md")
+
+
+def cmd_audit(a):
+    import json as _json
+    from . import actions
+    with open(a.path, encoding="utf-8") as f:
+        log = [_json.loads(line) for line in f if line.strip()]
+    ok, bad = actions.verify(log)
+    print(f"{len(log)} entries: " + ("chain verifies" if ok else f"BROKEN at entry {bad}"))
+    return 0 if ok else 1
+
+
 def cmd_drift_fetch(a):
     from . import drift_fetch
     return drift_fetch.main(a.sources)
@@ -201,6 +222,9 @@ def main(argv=None) -> int:
     sp = add("cases", cmd_cases, "registrations whose dollars are credited to the wrong parent")
     sp.add_argument("--top", type=int, default=20)
     sp.add_argument("--explain", action="store_true", help="show the claims behind each case")
+    add("drift-build", cmd_drift_build, "detect, run the offline agent, write web/drift.js and docs/drift_results.md")
+    sp = add("audit", cmd_audit, "verify the hash chain of an audit log")
+    sp.add_argument("path", nargs="?", default="build/audit_log.jsonl")
     add("drift-eval", cmd_drift_eval, "detector precision/recall against the top-100 hand labels")
     sp = add("drift-fetch", cmd_drift_fetch, "download the parent-drift sample (top recipients, GLEIF, Wikidata, SEC Ex. 21)")
     sp.add_argument("sources", nargs="*", help="usaspending wikidata sec gleif (default: all)")
