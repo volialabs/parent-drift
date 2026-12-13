@@ -102,7 +102,7 @@ def score_orgs(a: Record, b: Record, use_ids: bool = True) -> Evidence:
         for k in ("cik", "uei", "wikidata"):
             va, vb = a.ids.get(k), b.ids.get(k)
             if va and vb and va == vb:
-                return Evidence(1.0, [f"same {k.upper()} {va} in both sources"], via_id=True)
+                return Evidence(1.0, [f"same {k.upper()} {va} on both records"], via_id=True)
         if a.ids.get("cik") and b.ids.get("cik") and a.ids["cik"] != b.ids["cik"]:
             return Evidence(0.0, [f"different CIKs ({a.ids['cik']} vs {b.ids['cik']})"])
 
@@ -138,7 +138,7 @@ def score_people(a: Record, b: Record, org_cluster: dict, use_ids: bool = True) 
         for k in ("sec_owner_cik", "wikidata"):
             va, vb = a.ids.get(k), b.ids.get(k)
             if va and vb and va == vb:
-                return Evidence(1.0, [f"same {k} {va}"], via_id=True)
+                return Evidence(1.0, [f"same {k} {va} on both records"], via_id=True)
         if a.ids.get("sec_owner_cik") and b.ids.get("sec_owner_cik"):
             return Evidence(0.0, ["different SEC owner CIKs"])
 
