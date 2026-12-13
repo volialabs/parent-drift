@@ -30,7 +30,7 @@ body { background: var(--bg); color: var(--ink); font: 14px/1.45 ui-sans-serif, 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
-header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+header h1 { font-size: 22px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
 header .lede { color: var(--muted); flex: 1 1 420px; min-width: 0; }
 header nav { display: flex; gap: 12px; align-items: center; font-size: 13px; }
 button, input, select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
@@ -44,8 +44,9 @@ button:disabled { opacity: .45; cursor: default; }
 main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px 40px; max-width: 1600px; margin: 0 auto; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
 .panel > h2, .panel .head { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 650; }
-.panel .head h2 { font-size: 13px; margin: 0; }
+.panel .head h2 { font-size: 11px; margin: 0; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
 .body { padding: 12px 14px; }
+.panel > h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .mono { font-family: var(--mono); font-size: 12px; }
@@ -71,7 +72,7 @@ td.mono { white-space: nowrap; }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .filters button { min-height: 28px; padding: 2px 9px; font-size: 12px; }
 .filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-#detail h3 { margin: 0 0 2px; font-size: 18px; overflow-wrap: anywhere; }
+#detail h3 { margin: 2px 0 4px; font-size: 26px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .claimrow td:first-child { white-space: nowrap; }
 .says { font-weight: 600; }
 .disputed td { color: var(--muted); }
