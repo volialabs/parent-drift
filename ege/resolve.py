@@ -29,6 +29,7 @@ ORG_FLOOR = 0.60         # every cross pair in a merge must reach this
 PERSON_THRESHOLD = 0.88
 PERSON_FLOOR = 0.50
 ALIAS_WEIGHT = 0.80      # a former/alternate-name match alone stays under the threshold
+REVIEW_ABOVE = 0.75      # unmerged pairs scoring above this (and below the threshold) need a human
 
 
 @dataclass
@@ -301,6 +302,28 @@ class Resolution:
     records: dict                    # rid -> Record
     use_ids: bool
     _scorers: dict = field(default_factory=dict, repr=False)
+
+    def needs_review(self, kind: str = "Organization") -> list:
+        """Pairs the resolver declined to merge but could not rule out.
+
+        Two kinds: a score between REVIEW_ABOVE and the merge threshold, or
+        a merge refused by the same-source guard. A false merge silently
+        corrupts every answer downstream, a missed one only leaves two rows
+        apart, so the resolver abstains and asks rather than guessing.
+        """
+        out = []
+        threshold = ORG_THRESHOLD if kind == "Organization" else PERSON_THRESHOLD
+        fn = self._scorers.get(kind)
+        for x, y in sorted(self.candidates.get(kind, ())):
+            if self.cluster_of[x] == self.cluster_of[y]:
+                continue
+            ev = fn(x, y)
+            if REVIEW_ABOVE < ev.score < threshold:
+                out.append((x, y, ev.score, "score in the review band"))
+        for rej in self.rejections:
+            if self.records[rej.a].kind == kind and self.cluster_of[rej.a] != self.cluster_of[rej.b]:
+                out.append((rej.a, rej.b, rej.evidence.score, "merge refused by the same-source guard"))
+        return out
 
     def members(self) -> dict:
         out = defaultdict(list)

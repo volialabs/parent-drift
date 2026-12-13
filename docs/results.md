@@ -27,8 +27,26 @@ Organization: 39 of 39 true entities came out exactly right (resolver produced 3
 Person: 97 of 97 true entities came out exactly right (resolver produced 97).
 
 
+Baseline on the same records (merge only when the cleaned names are equal): precision 0.980, recall 0.987, F1 0.983, 36 of 39 entities exact.
+
+## Held-out names (thresholds frozen before these were labelled)
+| method | mentions | true pairs | precision | recall | F1 | entities exact |
+|---|---|---|---|---|---|---|
+| resolver, names only | 209 | 158 | 0.993 | 0.956 | 0.974 | 141 of 147 |
+| same cleaned name | 209 | 158 | 0.993 | 0.956 | 0.974 | 141 of 147 |
+
+The resolver abstained on 1 pairs (flagged for review instead of merging); 1 of them are true matches.
+- wrong merge: 'ACCENTURE INC.' / 'ACCENTURE PLC'
+- missed: 'ACCENTURE PLC' / 'ACCENTURE PUBLIC LIMITED COMPANY'
+- missed: 'CGI GROUP INC' / 'CGI INC'
+- missed: 'CGI GROUP INC' / 'GROUPE CGI INC'
+- missed: 'CGI INC' / 'GROUPE CGI INC'
+- missed: 'INTL FCSTONE LTD' / 'STONEX FINANCIAL LTD'
+- missed: 'L-3 COMMUNICATIONS HOLDINGS, INC.' / 'L3 TECHNOLOGIES, INC.'
+- missed: 'V2X, INC.' / 'VECTRUS, INC.'
+
 ## Noise test (damaged copies of every org name, identifiers removed)
-96 of 120 copies landed in the right cluster (80.0%).
+96 of 120 copies landed in the right cluster (80.0%). The same-cleaned-name baseline places 65 (54.2%).
 - 'BOEING CO' -> 'BOEING OC' stayed on its own
 - 'RTX Corp' -> 'RTX Crop' stayed on its own
 - 'L3HARRIS TECHNOLOGIES, INC. /DE/' -> 'L3HARRIS TECH INC. /DE/' stayed on its own

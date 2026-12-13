@@ -23,3 +23,18 @@ def test_damage_changes_the_name_deterministically():
     a = E.damage("GENERAL DYNAMICS CORP", random.Random(1))
     b = E.damage("GENERAL DYNAMICS CORP", random.Random(1))
     assert a == b and a != "GENERAL DYNAMICS CORP"
+
+
+def test_heldout_is_scored_separately_and_against_a_baseline():
+    out = E.heldout()
+    assert out["resolver"]["records"] == out["baseline"]["records"] > 100
+    assert 0.9 <= out["resolver"]["precision"] <= 1.0
+
+
+def test_resolver_abstains_on_refused_merges():
+    from ege.resolve import resolve
+    recs = load_records()
+    res = resolve(recs, use_ids=False)
+    review = res.needs_review("Organization")
+    assert any("same-source guard" in why for *_, why in review)
+    assert all(res.cluster_of[x] != res.cluster_of[y] for x, y, _, _ in review)
