@@ -1,0 +1,12 @@
+qid,label,cik,aliases,hq,parent_qid,parent_label,ceo_qid,ceo_label,chair_qid,chair_label
+Q66,Boeing,0000012927,"The Boeing Company (Chicago, IL)|United Aircraft and Transport Corp",Chicago,,,Q109767256,Kelly Ortberg,,
+Q1022711,CACI,0000016058,"CACI International|CACI International Inc|CACI International Inc.|CACI Worldwide, Inc.|California Analysis Center, Incorporated|Consolidated Analysis Center, Incorporated",Arlington County,,,,,,
+Q502940,General Dynamics,0000040533,GD|General Dynamics Corporation,Reston,,,Q4970379,Phebe Novakovic,,
+Q89368734,RTX,0000101829,,Arlington County,,,Q28922190,Greg Hayes,,
+Q30291091,L3Harris Technologies,0000202058,Harris (United States)|L3 Harris|L3Harris,Melbourne,,,,,,
+Q7240,Lockheed Martin,0000936468,Lockheed|Lockheed-Martin|LockMart,Bethesda,,,Q110610881,James D. Taiclet,,
+Q329953,Northrop Grumman Corporation,0001133421,,Falls Church,,,Q60445729,Kathy J. Warden,,
+Q2047336,Palantir Technologies,0001321655,Palantir|PLTR|Palantir Technologies Inc.,Miami,,,Q19560940,Alex Karp,,
+Q502132,Leidos,0001336920,SAIC|Science Applications International Corporation,Reston,,,,,,
+Q7257522,Huntington Ingalls Industries,0001501585,HII|Northrop Grumman Shipbuilding|Huntington Ingalls,Newport News,,,,,,
+Q14993631,Science Applications International Corporation,0001571123,SAIC,Tysons,,,,,,
