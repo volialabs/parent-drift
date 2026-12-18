@@ -1,5 +1,7 @@
 # parent-drift
 
+[![test](https://github.com/volialabs/parent-drift/actions/workflows/test.yml/badge.svg)](https://github.com/volialabs/parent-drift/actions/workflows/test.yml)
+
 USAspending credits **$4.83B** of FY2025 Sikorsky contract obligations to RTX. Lockheed Martin has owned
 Sikorsky since 2015, and says so in its own 10-K. Across the 497 largest federal contract recipients I found
 87 registrations like this, **$120.6B** of FY2025 obligations credited to a parent that at least one other
@@ -19,17 +21,33 @@ After approving the Sikorsky proposal, $4.83B moves from RTX to Lockheed Martin 
 check fails from that entry on ([screenshot](docs/tamper-full.png)). Phone width:
 [docs/queue-390.png](docs/queue-390.png).
 
-Live page: GitHub Pages link to be added when the repository is published. The page is static and opens
-from disk too.
-
 ## Run it
 
 ```bash
 python3 -m ege demo        # builds the review data and opens web/index.html
 ```
 
-Python 3.9+, standard library only. Tests need pytest (`make venv && make test`, 41 tests); one of them also
-needs node to check the page's hashing code against Python's.
+Python 3.9+, standard library only. No install step, no API key, no network: the sample data is in the
+repo. The page also opens straight from disk.
+
+## How it is tested
+
+```bash
+make venv && make test     # 41 tests, about 10 seconds
+```
+
+The tests need pytest; one also needs node, to run the page's hashing code against Python's. CI runs them
+on Python 3.9, 3.12 and 3.14, then rebuilds the review data and verifies the audit chain
+(`python -m ege drift-build && python -m ege audit`).
+
+| file | tests | what it checks |
+|---|---|---|
+| `tests/test_resolver.py` | 11 | name and address cleaning, typo matching, identifier conflicts, the same-source guard against bridge merges |
+| `tests/test_graph.py` | 11 | link type rules, a source row behind every link, path and neighbourhood queries, the export |
+| `tests/test_actions.py` | 7 | roles and preconditions, the 19 adversarial calls, injected text in a source row, tamper detection, replay |
+| `tests/test_drift.py` | 5 | every claim points at a real source row, the Sikorsky claims disagree, the detector finds the case with cited rows, shares add up |
+| `tests/test_evaluate.py` | 5 | the scoring: every record has a label, the held-out set is scored separately against a baseline, abstentions are counted |
+| `tests/test_web.py` | 2 | the browser's chain check agrees with Python's and catches an edited entry; the page loads only pinned or local scripts |
 
 ## How it works
 
